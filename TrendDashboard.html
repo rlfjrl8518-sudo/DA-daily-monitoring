@@ -237,7 +237,7 @@
   <div id="tab-trend">
     <div class="charts">
       <div class="chart-box">
-        <div class="chart-title">비용 &amp; DB 추이 (비용: 막대)</div>
+        <div class="chart-title">비용 &amp; DB 추이 (DB: 막대)</div>
         <div id="costDbChart" class="chart"></div>
       </div>
       <div class="chart-box">
@@ -268,7 +268,7 @@
 
     <div class="charts">
       <div class="chart-box">
-        <div class="chart-title">주간 비용 &amp; DB 비교 (비용: 막대)</div>
+        <div class="chart-title">주간 비용 &amp; DB 비교 (DB: 막대)</div>
         <div id="weeklyCostDbChart" class="chart"></div>
       </div>
       <div class="chart-box">
@@ -302,7 +302,7 @@
 
     <div class="charts">
       <div class="chart-box">
-        <div class="chart-title">월간 비용 &amp; DB 비교 (비용: 막대)</div>
+        <div class="chart-title">월간 비용 &amp; DB 비교 (DB: 막대)</div>
         <div id="monthlyCostDbChart" class="chart"></div>
       </div>
       <div class="chart-box">
@@ -345,7 +345,7 @@
 
     <div class="charts">
       <div class="chart-box">
-        <div class="chart-title">시간대별 비용 &amp; DB 추이 (비용: 막대)</div>
+        <div class="chart-title">시간대별 비용 &amp; DB 추이 (DB: 막대)</div>
         <div id="todayCostDbChart" class="chart"></div>
       </div>
       <div class="chart-box">
@@ -805,7 +805,7 @@
   }
 
   function drawCharts(grouped) {
-    drawComboChart('costDbChart', grouped, 'cost', 'db', '비용', 'DB', SINGLE_SERIES_COLORS.cost, SINGLE_SERIES_COLORS.db);
+    drawComboChart('costDbChart', grouped, 'db', 'cost', 'DB', '비용', SINGLE_SERIES_COLORS.db, SINGLE_SERIES_COLORS.cost);
     drawComboChart('dbCpaChart', grouped, 'db', 'cpa', 'DB', '단가', SINGLE_SERIES_COLORS.db, SINGLE_SERIES_COLORS.cpa);
   }
 
@@ -1038,7 +1038,7 @@
   function todayXLabel(t) { return t; }
 
   function drawTodayCharts(grouped) {
-    drawComboChart('todayCostDbChart', grouped, 'cost', 'db', '비용', 'DB', SINGLE_SERIES_COLORS.cost, SINGLE_SERIES_COLORS.db, todayXLabel);
+    drawComboChart('todayCostDbChart', grouped, 'db', 'cost', 'DB', '비용', SINGLE_SERIES_COLORS.db, SINGLE_SERIES_COLORS.cost, todayXLabel);
     drawComboChart('todayDbCpaChart', grouped, 'db', 'cpa', 'DB', '단가', SINGLE_SERIES_COLORS.db, SINGLE_SERIES_COLORS.cpa, todayXLabel);
   }
 
@@ -1487,7 +1487,7 @@
   }
 
   function drawPeriodCharts(cfg, grouped) {
-    drawComboChart(cfg.prefix + 'CostDbChart', grouped, 'cost', 'db', '비용', 'DB', SINGLE_SERIES_COLORS.cost, SINGLE_SERIES_COLORS.db, cfg.bucketLabel);
+    drawComboChart(cfg.prefix + 'CostDbChart', grouped, 'db', 'cost', 'DB', '비용', SINGLE_SERIES_COLORS.db, SINGLE_SERIES_COLORS.cost, cfg.bucketLabel);
     drawComboChart(cfg.prefix + 'DbCpaChart', grouped, 'db', 'cpa', 'DB', '단가', SINGLE_SERIES_COLORS.db, SINGLE_SERIES_COLORS.cpa, cfg.bucketLabel);
   }
 
