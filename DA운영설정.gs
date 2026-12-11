@@ -5,6 +5,58 @@
 var CATALOG_MEDIA = ["크리테오 다이나믹"];
 var CATALOG_TOTAL_PRODUCT = "__전체__";
 
+// 매체로는 들어왔지만 사용설정한 보종에 없는 DB를 매체별 "기타"로 합산한다.
+// 설정 시트에 "기타" 행을 따로 만들 필요는 없다: 사용 중인 보종이 하나라도 있는 매체에는
+// withEtcRows_가 가상의 "기타" 행(비용 0)을 자동으로 붙인다. 직접 "기타" 행을 넣으면 그 행이
+// 우선하므로 기타 비용을 입력할 수 있고, 그 행의 사용 체크를 끄면 해당 매체는 기타 집계를 안 한다.
+var ETC_PRODUCT = "기타";
+
+function withEtcRows_(settings) {
+  var hasEtc = {};
+  var activeMedia = [];
+
+  for (var i = 1; i < settings.length; i++) {
+    var media = String(settings[i][0]).trim();
+    if (!media) continue;
+    if (String(settings[i][1]).trim() === ETC_PRODUCT) hasEtc[media] = true;
+    if (settings[i][2] === true && activeMedia.indexOf(media) === -1) activeMedia.push(media);
+  }
+
+  var extra = activeMedia
+    .filter(function(m) { return !hasEtc[m]; })
+    .map(function(m) { return [m, ETC_PRODUCT, true, 0, 0, "포함", 0, "", "", ""]; });
+
+  return settings.concat(extra);
+}
+
+function foldUnmatchedIntoEtc_(settings, rawMap) {
+  var active = {};
+  var etcMedia = [];
+
+  for (var i = 1; i < settings.length; i++) {
+    if (settings[i][2] !== true) continue;
+    var media = String(settings[i][0]).trim();
+    var product = String(settings[i][1]).trim();
+    active[media + "_" + product] = true;
+    if (product === ETC_PRODUCT) etcMedia.push(media);
+  }
+
+  var out = {};
+  Object.keys(rawMap).forEach(function(key) {
+    var target = key;
+    if (!active[key]) {
+      // 키가 "매체_보종"이라 매체명으로 앞부분을 맞춘다 (겹치면 가장 긴 매체명 우선)
+      var owner = "";
+      etcMedia.forEach(function(m) {
+        if (key.indexOf(m + "_") === 0 && m.length > owner.length) owner = m;
+      });
+      if (owner) target = owner + "_" + ETC_PRODUCT;
+    }
+    out[target] = (out[target] || 0) + rawMap[key];
+  });
+  return out;
+}
+
 // settings(DA운영설정 원본 값)와 rawMap("날짜_매체_보종" → DB건수)을 받아 saveDate 시각으로
 // 찍을 로그 행(날짜, 매체, 보종, 비용, DB, 단가)들을 계산한다.
 // saveMonitoringSnapshot()과 saveMonitoringSnapshot_final()이 공유해서 쓴다.
@@ -13,6 +65,9 @@ var CATALOG_TOTAL_PRODUCT = "__전체__";
 // DB 확인용으로만 남기고, 매체 전체 비용은 매체당 한 번만 CATALOG_TOTAL_PRODUCT 보종으로
 // 별도 적재한다 (DA운영현황.gs의 renderDateBlock_이 이 값을 매체 소계에만 반영한다).
 function buildSnapshotResults_(settings, rawMap, saveDate) {
+
+  settings = withEtcRows_(settings);
+  rawMap = foldUnmatchedIntoEtc_(settings, rawMap);
 
   var results = [];
   var catalogTotals = {}; // media -> { cost: 매체 전체 비용, db: 보종별 DB 합계 }
@@ -30,6 +85,9 @@ function buildSnapshotResults_(settings, rawMap, saveDate) {
 
     var key = media + "_" + product;
     var dbCount = rawMap[key] || 0;
+
+    // 기타는 DB도 비용도 없으면 로그에 남기지 않는다 (대시보드에 빈 "기타" 행이 생기지 않도록)
+    if (product === ETC_PRODUCT && dbCount === 0 && inputCost === 0) continue;
 
     var finalCost = inputCost;
     if (String(vat).trim() !== "포함") finalCost = finalCost * 1.1;

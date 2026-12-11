@@ -544,6 +544,8 @@ function renderDateBlock_(dashboardSheet, startRow, dateKey, dayLogs, mediaOrder
 // 설정 시트 원본 데이터에서 매체 정렬 순서 / 매체·보종·목표CPA 목록을 뽑아낸다
 function getMediaAndProducts_(settings) {
 
+  settings = withEtcRows_(settings); // 자동 "기타" 행도 대시보드/추이 팝업에 표시되도록
+
   var mediaOrderRaw = [];
   var activeProducts = [];
 
