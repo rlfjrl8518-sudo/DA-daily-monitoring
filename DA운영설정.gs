@@ -151,8 +151,8 @@ function saveMonitoringSnapshot() {
   var settingSheet = ss.getSheetByName("DA운영설정");
   var rawSheet = ss.getSheetByName("DB_RAW");
 
-  var settings = settingSheet.getDataRange().getValues();
-  var rawData = rawSheet.getDataRange().getValues();
+  var settings = settingSheet.getRange(1, 1, settingSheet.getLastRow(), 10).getValues(); // 설정은 A~J만 씀 (시트 전체 읽기는 큰 문서에서 느림)
+  var rawData = rawSheet.getRange(1, 1, rawSheet.getLastRow(), 13).getValues(); // D·L·M열만 씀 (A~M)
   _perfLog("설정/DB_RAW 읽기 (DB_RAW " + rawData.length + "행)", tStart);
 
   var now = new Date();
@@ -227,8 +227,8 @@ function saveMonitoringSnapshot_final() {
   var settingSheet = ss.getSheetByName("DA운영설정");
   var rawSheet = ss.getSheetByName("DB_RAW");
 
-  var settings = settingSheet.getDataRange().getValues();
-  var rawData = rawSheet.getDataRange().getValues();
+  var settings = settingSheet.getRange(1, 1, settingSheet.getLastRow(), 10).getValues(); // 설정은 A~J만 씀 (시트 전체 읽기는 큰 문서에서 느림)
+  var rawData = rawSheet.getRange(1, 1, rawSheet.getLastRow(), 13).getValues(); // D·L·M열만 씀 (A~M)
   _perfLog("설정/DB_RAW 읽기 (DB_RAW " + rawData.length + "행)", tStart);
 
   var now = new Date();
@@ -333,7 +333,7 @@ function saveMonitoringSnapshot_final() {
 // showRecentTrendDashboard를 직접 호출해서 연다).
 function updateDAReport() {
   saveMonitoringSnapshot();
-  renderRecentDashboard();
+  renderRecentDashboard(true); // 같은 날이면 오늘 블록만 다시 그림
 }
 
 // 전일마감 버튼: DB_RAW 기준으로 "전일" 최종마감 스냅샷을 로그에 적재(기존 00:00 행 교체)하고,

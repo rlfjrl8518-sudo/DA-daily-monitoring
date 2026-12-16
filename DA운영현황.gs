@@ -17,6 +17,12 @@ var DASHBOARD_RECENT_WINDOW_DAYS = 7;
 var DASH_ARCHIVE_NEXT_ROW_PROP = "DASH_ARCHIVE_NEXT_ROW";
 var DASH_ARCHIVE_LAST_DATE_PROP = "DASH_ARCHIVE_LAST_DATE";
 
+// renderRecentDashboard(true)(매시간 당일 갱신)가 오늘 블록만 다시 그릴 수 있도록, 마지막으로 7일 전체를
+// 그렸을 때 오늘 블록의 시작 행·날짜·그때의 확정 경계를 기억한다. 값이 안 맞으면 7일 전체를 그린다.
+var DASH_TODAY_ROW_PROP = "DASH_TODAY_ROW";
+var DASH_TODAY_KEY_PROP = "DASH_TODAY_KEY";
+var DASH_TODAY_BASE_PROP = "DASH_TODAY_BASE";
+
 // DA운영설정 시트 로그(L~Q열) 전체를 날짜별로 묶어서, 대시보드 상세 영역(4행부터 시트 끝까지)을
 // 통째로 지우고 처음부터 다시 그린다.
 //
@@ -35,7 +41,7 @@ function renderFullDashboard() {
   var dashboardSheet = ss.getSheetByName(DASH_SHEET_NAME);
   var settingSheet = ss.getSheetByName(SETTING_SHEET_NAME);
 
-  var settings = settingSheet.getDataRange().getValues();
+  var settings = settingSheet.getRange(1, 1, settingSheet.getLastRow(), 10).getValues(); // 설정은 A~J만 씀 (시트 전체 읽기는 큰 문서에서 느림)
   var lastSettingRow = settingSheet.getLastRow();
   var logs = settingSheet.getRange(1, 12, lastSettingRow, 6).getValues();
   _perfLog("설정/로그 읽기 (로그 " + logs.length + "행)", tStart);
@@ -58,6 +64,8 @@ function renderFullDashboard() {
 
   var dateKeys = Object.keys(dateMap).sort(); // 오래된 -> 최신
   _perfLog("날짜별 로그 그룹핑 (" + dateKeys.length + "일)", tDateMap);
+
+  PropertiesService.getDocumentProperties().deleteProperty(DASH_TODAY_KEY_PROP); // 위치가 바뀌므로 다음 갱신은 7일 전체
 
   var cutoff = computeRecentCutoff_();
   var archiveDateKeys = dateKeys.filter(function(dk) { return dk < cutoff; });
@@ -103,7 +111,7 @@ function renderFullDashboard() {
 //
 // 주의: 과거 로그(7일보다 오래된 날짜)를 직접 수정한 경우 이 경로로는 반영되지 않는다. 그런
 // 경우엔 메뉴의 "전체 기간 재검증"(renderFullDashboard)을 수동으로 한 번 실행해야 한다.
-function renderRecentDashboard() {
+function renderRecentDashboard(onlyToday) {
 
   var tStart = Date.now();
 
@@ -111,7 +119,7 @@ function renderRecentDashboard() {
   var dashboardSheet = ss.getSheetByName(DASH_SHEET_NAME);
   var settingSheet = ss.getSheetByName(SETTING_SHEET_NAME);
 
-  var settings = settingSheet.getDataRange().getValues();
+  var settings = settingSheet.getRange(1, 1, settingSheet.getLastRow(), 10).getValues(); // 설정은 A~J만 씀 (시트 전체 읽기는 큰 문서에서 느림)
   var lastSettingRow = settingSheet.getLastRow();
   var logs = settingSheet.getRange(1, 12, lastSettingRow, 6).getValues();
   _perfLog("설정/로그 읽기 (로그 " + logs.length + "행)", tStart);
@@ -143,10 +151,30 @@ function renderRecentDashboard() {
   });
   var recentDateKeys = dateKeys.filter(function(dk) { return dk >= cutoff; });
 
-  var tClear = Date.now();
+  // 오늘 블록은 항상 맨 아래(날짜 오름차순 마지막)에 있다. 같은 날 매시간 갱신(onlyToday)에서
+  // 그 위 블록들이 지난번 그대로면 오늘 블록만 지우고 다시 그린다 — 시트 호출이 7일치 → 1일치로 줄어
+  // 큰 문서에서 렌더 시간이 크게 준다 (12-16 실측: 렌더 177초). 전일 마감·날짜 변경·전체 재검증 때는
+  // 아래 원래 경로로 7일을 다 그리고 오늘 블록 위치를 새로 기억한다.
+  var todayKey = Utilities.formatDate(new Date(), TIMEZONE, "yyyy-MM-dd");
+  var props = PropertiesService.getDocumentProperties();
   var lastRowNum = dashboardSheet.getLastRow();
+  var maxCol = dashboardSheet.getMaxColumns();
+
+  var todayRow = Number(props.getProperty(DASH_TODAY_ROW_PROP)) || 0;
+  if (onlyToday && todayRow && props.getProperty(DASH_TODAY_KEY_PROP) === todayKey &&
+      props.getProperty(DASH_TODAY_BASE_PROP) === String(archiveState.nextRow) &&
+      newlyArchivedDateKeys.length === 0 && recentDateKeys[recentDateKeys.length - 1] === todayKey) {
+    var tFast = Date.now();
+    if (lastRowNum >= todayRow) dashboardSheet.getRange(todayRow, 1, lastRowNum - todayRow + 1, maxCol).clear();
+    renderDateBlocks_(dashboardSheet, todayRow, [todayKey], dateMap, mediaOrder, activeProducts);
+    applyColumnWidths_(dashboardSheet); // 시간대 칸이 매시간 늘어나므로 너비는 매번
+    _perfLog("오늘 블록만 렌더링", tFast);
+    Logger.log("renderRecentDashboard(오늘만) 전체: " + (Date.now() - tStart) + "ms");
+    return;
+  }
+
+  var tClear = Date.now();
   if (lastRowNum >= archiveState.nextRow) {
-    var maxCol = dashboardSheet.getMaxColumns();
     dashboardSheet.getRange(archiveState.nextRow, 1, lastRowNum - archiveState.nextRow + 1, maxCol).clear();
   }
   _perfLog("최근 구간만 지우기 (" + Math.max(lastRowNum - archiveState.nextRow + 1, 0) + "행)", tClear);
@@ -158,8 +186,18 @@ function renderRecentDashboard() {
     cursor = renderDateBlocks_(dashboardSheet, cursor, newlyArchivedDateKeys, dateMap, mediaOrder, activeProducts);
     saveArchiveState_(cursor, newlyArchivedDateKeys[newlyArchivedDateKeys.length - 1]);
   }
+  var base = cursor;
 
-  renderDateBlocks_(dashboardSheet, cursor, recentDateKeys, dateMap, mediaOrder, activeProducts);
+  var hasToday = recentDateKeys[recentDateKeys.length - 1] === todayKey;
+  cursor = renderDateBlocks_(dashboardSheet, cursor, hasToday ? recentDateKeys.slice(0, -1) : recentDateKeys, dateMap, mediaOrder, activeProducts);
+  if (hasToday) {
+    props.setProperty(DASH_TODAY_ROW_PROP, String(cursor));
+    props.setProperty(DASH_TODAY_KEY_PROP, todayKey);
+    props.setProperty(DASH_TODAY_BASE_PROP, String(base));
+    renderDateBlocks_(dashboardSheet, cursor, [todayKey], dateMap, mediaOrder, activeProducts);
+  } else {
+    props.deleteProperty(DASH_TODAY_KEY_PROP);
+  }
   _perfLog("최근 " + recentDateKeys.length + "일(+ 신규 확정 " + newlyArchivedDateKeys.length + "일) 렌더링", tRender);
 
   applyColumnWidths_(dashboardSheet);
