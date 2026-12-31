@@ -1,3 +1,15 @@
+// 한국 시각 날짜·시각 글자 (Utilities.formatDate 대체). formatDate 는 부를 때마다 구글 서버를 거쳐서, 로그 1만 4천 행을
+// 돌면 평소 10초, 서버가 느릴 땐 6분 한도를 넘겨 현황판 갱신이 끊겼다 (12-31). 이건 스크립트 안에서만 계산한다.
+// 한국은 서머타임이 없어 항상 UTC+9.
+function kstFmt_(d, f) {
+  var s = new Date(d.getTime() + 9 * 3600 * 1000).toISOString(); // yyyy-MM-ddTHH:mm:ss.sssZ
+  if (f === "yyyy-MM-dd") return s.slice(0, 10);
+  if (f === "HH:mm") return s.slice(11, 16);
+  if (f === "HH:mm:ss") return s.slice(11, 19);
+  if (f === "yyyy-MM-dd HH:mm") return s.slice(0, 10) + " " + s.slice(11, 16);
+  throw new Error("kstFmt_ 형식: " + f);
+}
+
 // 카탈로그로 운영되는 매체(보종별 DB는 들어오지만 매체 전체로만 비용이 청구되어, 설정 시트에는
 // 편의상 매체 전체 비용이 보종 행마다 그대로 중복 입력돼 있음). buildSnapshotResults_에서
 // 이 매체들은 보종별 행의 비용을 그대로 더하지 않고, 매체 전체 비용을 CATALOG_TOTAL_PRODUCT
@@ -156,7 +168,7 @@ function saveMonitoringSnapshot() {
   _perfLog("설정/DB_RAW 읽기 (DB_RAW " + rawData.length + "행)", tStart);
 
   var now = new Date();
-  var currentTime = Utilities.formatDate(now, "Asia/Seoul", "HH:mm:ss");
+  var currentTime = kstFmt_(now, "HH:mm:ss");
 
   var headerRow = settingSheet.getRange(1, 1, 1, settingSheet.getLastColumn()).getValues()[0];
   var targetDateCol = headerRow.indexOf("조회일");
@@ -171,7 +183,7 @@ function saveMonitoringSnapshot() {
     targetDate = new Date();
   }
 
-  var targetDateStr = Utilities.formatDate(targetDate, "Asia/Seoul", "yyyy-MM-dd");
+  var targetDateStr = kstFmt_(targetDate, "yyyy-MM-dd");
 
   // rawData를 Map으로 미리 인덱싱 (날짜_매체_보종 → count)
   var tRawMap = Date.now();
@@ -181,7 +193,7 @@ function saveMonitoringSnapshot() {
     var rawDate = rawData[j][3];
     if (!rawDate) continue;
 
-    var rawDateStr = Utilities.formatDate(new Date(rawDate), "Asia/Seoul", "yyyy-MM-dd");
+    var rawDateStr = kstFmt_(new Date(rawDate), "yyyy-MM-dd");
     if (rawDateStr !== targetDateStr) continue;
 
     var rawMedia = String(rawData[j][11]).trim();
@@ -246,7 +258,7 @@ function saveMonitoringSnapshot_final() {
     throw new Error("전일 날짜가 올바르지 않습니다.");
   }
 
-  var targetDateStr = Utilities.formatDate(targetDate, "Asia/Seoul", "yyyy-MM-dd");
+  var targetDateStr = kstFmt_(targetDate, "yyyy-MM-dd");
 
   // 기존 최종마감 데이터 삭제 (00:00 시간대만)
   var tDelete = Date.now();
@@ -259,8 +271,8 @@ function saveMonitoringSnapshot_final() {
     var logDate = logData[r][0];
     if (!logDate) continue;
 
-    var logDateStr = Utilities.formatDate(new Date(logDate), "Asia/Seoul", "yyyy-MM-dd");
-    var logTime = Utilities.formatDate(new Date(logDate), "Asia/Seoul", "HH:mm");
+    var logDateStr = kstFmt_(new Date(logDate), "yyyy-MM-dd");
+    var logTime = kstFmt_(new Date(logDate), "HH:mm");
 
     if (logDateStr === targetDateStr && logTime === "00:00") {
       rowsToDelete.push(r + 2);
@@ -292,7 +304,7 @@ function saveMonitoringSnapshot_final() {
     var rawDate = rawData[k][3];
     if (!rawDate) continue;
 
-    var rawDateStr = Utilities.formatDate(new Date(rawDate), "Asia/Seoul", "yyyy-MM-dd");
+    var rawDateStr = kstFmt_(new Date(rawDate), "yyyy-MM-dd");
     if (rawDateStr !== targetDateStr) continue;
 
     var rawMedia = String(rawData[k][11]).trim();

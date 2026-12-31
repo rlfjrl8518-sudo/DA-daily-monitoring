@@ -57,7 +57,7 @@ function renderFullDashboard() {
     var logDate = logs[i][0];
     if (!(logDate instanceof Date)) continue;
 
-    var dateKey = Utilities.formatDate(logDate, TIMEZONE, "yyyy-MM-dd");
+    var dateKey = kstFmt_(logDate, "yyyy-MM-dd");
     if (!dateMap[dateKey]) dateMap[dateKey] = [];
     dateMap[dateKey].push(logs[i]);
   }
@@ -134,7 +134,7 @@ function renderRecentDashboard(onlyToday) {
     var logDate = logs[i][0];
     if (!(logDate instanceof Date)) continue;
 
-    var dateKey = Utilities.formatDate(logDate, TIMEZONE, "yyyy-MM-dd");
+    var dateKey = kstFmt_(logDate, "yyyy-MM-dd");
     if (!dateMap[dateKey]) dateMap[dateKey] = [];
     dateMap[dateKey].push(logs[i]);
   }
@@ -155,7 +155,7 @@ function renderRecentDashboard(onlyToday) {
   // 그 위 블록들이 지난번 그대로면 오늘 블록만 지우고 다시 그린다 — 시트 호출이 7일치 → 1일치로 줄어
   // 큰 문서에서 렌더 시간이 크게 준다 (12-16 실측: 렌더 177초). 전일 마감·날짜 변경·전체 재검증 때는
   // 아래 원래 경로로 7일을 다 그리고 오늘 블록 위치를 새로 기억한다.
-  var todayKey = Utilities.formatDate(new Date(), TIMEZONE, "yyyy-MM-dd");
+  var todayKey = kstFmt_(new Date(), "yyyy-MM-dd");
   var props = PropertiesService.getDocumentProperties();
   var lastRowNum = dashboardSheet.getLastRow();
   var maxCol = dashboardSheet.getMaxColumns();
@@ -211,7 +211,7 @@ function computeRecentCutoff_() {
   var today = new Date();
   var cutoffDate = new Date(today);
   cutoffDate.setDate(cutoffDate.getDate() - (DASHBOARD_RECENT_WINDOW_DAYS - 1));
-  return Utilities.formatDate(cutoffDate, TIMEZONE, "yyyy-MM-dd");
+  return kstFmt_(cutoffDate, "yyyy-MM-dd");
 }
 
 // renderRecentDashboard()가 기억해둔 "여기까지는 이미 확정된 과거 블록" 경계를 읽어온다. 저장된
@@ -266,7 +266,7 @@ function renderDateBlock_(dashboardSheet, startRow, dateKey, dayLogs, mediaOrder
   var times = [];
 
   dayLogs.forEach(function(log) {
-    var t = Utilities.formatDate(log[0], TIMEZONE, "HH:mm");
+    var t = kstFmt_(log[0], "HH:mm");
     if (times.indexOf(t) === -1) times.push(t);
   });
 
@@ -283,7 +283,7 @@ function renderDateBlock_(dashboardSheet, startRow, dateKey, dayLogs, mediaOrder
   var logMap = {};
 
   dayLogs.forEach(function(log) {
-    var t = Utilities.formatDate(log[0], TIMEZONE, "HH:mm");
+    var t = kstFmt_(log[0], "HH:mm");
     var key = t + "_" + String(log[1]).trim() + "_" + String(log[2]).trim();
     logMap[key] = log;
   });

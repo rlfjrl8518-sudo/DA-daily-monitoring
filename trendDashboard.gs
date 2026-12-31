@@ -32,7 +32,7 @@ function showRecentTrendDashboard() {
   for (var d = TREND_DASHBOARD_MAX_DAYS; d >= 1; d--) {
     var dt = new Date(refDate);
     dt.setDate(dt.getDate() - d);
-    var dateStr = Utilities.formatDate(dt, TIMEZONE, "yyyy-MM-dd");
+    var dateStr = kstFmt_(dt, "yyyy-MM-dd");
     days.push(dateStr);
     daysSet[dateStr] = true;
   }
@@ -44,10 +44,10 @@ function showRecentTrendDashboard() {
     var logDate = logs[i][0];
     if (!(logDate instanceof Date)) continue;
 
-    var t = Utilities.formatDate(logDate, TIMEZONE, "HH:mm");
+    var t = kstFmt_(logDate, "HH:mm");
     if (t !== "00:00") continue;
 
-    var dateKey = Utilities.formatDate(logDate, TIMEZONE, "yyyy-MM-dd");
+    var dateKey = kstFmt_(logDate, "yyyy-MM-dd");
     if (!daysSet[dateKey]) continue;
 
     var media = String(logs[i][1]).trim();
@@ -111,7 +111,7 @@ function showRecentTrendDashboard() {
   // daysSet(조회일 제외)과는 별도로 조회일을 더한 daysSet을 만들어 넘긴다 — daysSet 자체에
   // 조회일을 섞으면 그 탭들(days 배열 길이·인덱스 기준으로 집계)이 깨지기 때문에, 원본 daysSet은
   // 그대로 두고 복사본만 확장한다.
-  var todayDateStr = Utilities.formatDate(refDate, TIMEZONE, "yyyy-MM-dd");
+  var todayDateStr = kstFmt_(refDate, "yyyy-MM-dd");
 
   var tSnapshots = Date.now();
   var snapshotDaysSet = {};
@@ -167,7 +167,7 @@ function buildDaySnapshots_(logs, daysSet) {
     var logDate = logs[i][0];
     if (!(logDate instanceof Date)) continue;
 
-    var dateKey = Utilities.formatDate(logDate, TIMEZONE, "yyyy-MM-dd");
+    var dateKey = kstFmt_(logDate, "yyyy-MM-dd");
     if (!daysSet[dateKey]) continue;
 
     var media = String(logs[i][1]).trim();
@@ -178,7 +178,7 @@ function buildDaySnapshots_(logs, daysSet) {
     if (!result[itemKey][dateKey]) result[itemKey][dateKey] = [];
 
     result[itemKey][dateKey].push({
-      time: Utilities.formatDate(logDate, TIMEZONE, "HH:mm"),
+      time: kstFmt_(logDate, "HH:mm"),
       cost: Number(logs[i][3]) || 0,
       db: Number(logs[i][4]) || 0
     });
